@@ -37,7 +37,7 @@
   #slider{flex:1 1 auto;accent-color:var(--gold);height:20px;margin:0 6px}
 
   /* Dateline-style card, with article photo */
-  #card{position:absolute;z-index:1000;left:12px;top:12px;width:300px;background:#fff;color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.45);border-top:4px solid var(--gold);max-height:calc(100% - var(--cb) - 24px);overflow:hidden;display:flex;flex-direction:column}
+  #card{position:absolute;z-index:1000;left:12px;top:12px;width:clamp(230px,27vw,300px);background:#fff;color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.45);border-top:4px solid var(--gold);max-height:calc(100% - var(--cb) - 24px);overflow:hidden;display:flex;flex-direction:column}
   #card .hd{padding:8px 12px;background:var(--navy);color:var(--gold);font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
   #card .hd span{color:#c9d6e0;font-weight:400;font-size:12px;white-space:nowrap}
   #card .scroll{overflow-y:auto}
@@ -104,12 +104,15 @@
    shows only the credit and the date/place from the photo's own caption.
 
    POSITIONS: only Yokosuka, Guam, Da Nang, Singapore Strait, Strait of Malacca
-   and Luzon Strait are named places. Every other pin is a representative point
+   and Luzon Strait are named places. The Dec. 9-10 ("south of the Kanto region")
+   and Dec. 11 ("Pacific Ocean south of Japan") pins from the Dec. 11 Pulse are
+   representative points too. Every other pin is a representative point
    inside the named body of water, NOT a reported position.
 
    TRACK: dashed line connects stops in order. "via" points only route the line
-   around land; they are not reported positions. The South China Sea -> Okinawa
-   leg is left undrawn (noTrack:true) because the route wasn't reported. */
+   around land; they are not reported positions. The South China Sea -> east of
+   Okinawa leg is drawn straight through the Luzon Strait (via 20.6N 121.3E); the
+   carrier's actual return route wasn't reported. */
 
 const LBL = { op:"Operations / transit", port:"Port visit", ex:"Exercise / training" };
 const LINK_TARGET='_blank'; // use '_top' when embedded in news.usni.org via iframe
@@ -229,14 +232,17 @@ const steps = [
 
   { cat:"op", lat:6.5, lng:109.0,
     units:"USS George Washington (CVN-73), USS John Finn (DDG-113), USS Milius (DDG-69), USS Higgins (DDG-76)",
-    location:"South China Sea", when:"Nov. 30, 2026",
-    src:[["USNI News, Nov. 30", U+"2026/11/30/george-washington-carrier-strike-group-now-in-the-south-china-sea"]],
-    text:`` },
+    location:"South China Sea", when:"Nov. 30 – Dec. 3, 2026",
+    src:[["USNI News, Nov. 30", U+"2026/11/30/george-washington-carrier-strike-group-now-in-the-south-china-sea"],
+         ["Pulse, Dec. 4", U+"2026/12/04/usni-news-western-pacific-pulse-dec-4-2026"]],
+    text:``,
+    img:"https://news.usni.org/wp-content/uploads/2026/12/10132137-scaled.jpg", credit:"US Navy photo", photo:"South China Sea, Dec. 2, 2026" },
 
-  { cat:"ex", lat:26.3, lng:129.8, noTrack:true,
+  { cat:"ex", lat:26.3, lng:129.8, via:[[20.6,121.3]],
     units:"USS George Washington (CVN-73), USS Howard (DDG-83), USS John Finn (DDG-113), JS Murasame (DD-101)",
     location:"East of Okinawa", when:"Dec. 5–6, 2026",
-    src:[["USNI News, Dec. 8", U+"2026/12/08/carrier-uss-george-washington-drills-near-japan-following-middle-east-deployment"]],
+    src:[["USNI News, Dec. 8", U+"2026/12/08/carrier-uss-george-washington-drills-near-japan-following-middle-east-deployment"],
+         ["Pulse, Dec. 11", U+"2026/12/11/usni-news-western-pacific-pulse-dec-11-2026"]],
     text:``,
     img:"https://news.usni.org/wp-content/uploads/2026/12/HY_gmnWaEAAlW93-scaled.jpeg", credit:"Japan Maritime Self-Defense Force photo", photo:"East of Okinawa, Dec. 5-6, 2026" },
 
@@ -246,12 +252,27 @@ const steps = [
     src:[["Fleet Tracker, Dec. 7", U+"2026/12/07/usni-news-fleet-and-marine-tracker-dec-7-2026"],
          ["USNI News, Dec. 8", U+"2026/12/08/carrier-uss-george-washington-drills-near-japan-following-middle-east-deployment"]],
     text:``,
-    img:"https://news.usni.org/wp-content/uploads/2026/12/10141256-scaled.jpg", credit:"US Navy photo", photo:"Dec. 7, 2026" }
+    img:"https://news.usni.org/wp-content/uploads/2026/12/10141256-scaled.jpg", credit:"US Navy photo", photo:"Dec. 7, 2026" },
+
+  { cat:"ex", lat:33.9, lng:140.4,
+    units:"USS George Washington (CVN-73), USS Howard (DDG-83), JS Takanami (DD-110)",
+    location:"South of the Kanto region", when:"Dec. 9–10, 2026",
+    src:[["Pulse, Dec. 11", U+"2026/12/11/usni-news-western-pacific-pulse-dec-11-2026"]],
+    text:``,
+    img:"https://news.usni.org/wp-content/uploads/2026/12/Screenshot-2026-12-11-at-1.09.25-PM.png", credit:"Japan Maritime Self-Defense Force photo", photo:"Dec. 9-10, 2026" },
+
+  { cat:"op", lat:33.0, lng:138.6,
+    units:"USS George Washington (CVN-73), Carrier Air Wing 5",
+    location:"Pacific Ocean south of Japan", when:"Dec. 11, 2026",
+    src:[["Pulse, Dec. 11", U+"2026/12/11/usni-news-western-pacific-pulse-dec-11-2026"]],
+    text:`` }
 ];
 
 
 /* Fixed view: Middle East to the Western Pacific. No pan or zoom. */
-const map=L.map('map',{zoomControl:false,attributionControl:true,dragging:false,touchZoom:false,
+/* Start with a provisional view so layers attach even if the embed is hidden or 0x0
+   at load (WordPress editor/preview); fitView() refits once it has a real size. */
+const map=L.map('map',{center:[15,100],zoom:3,zoomControl:false,attributionControl:true,dragging:false,touchZoom:false,
   scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomSnap:0});
 map.attributionControl.setPrefix(false).addAttribution('Land: Natural Earth');
 map.createPane('land').style.zIndex=200;
@@ -276,13 +297,14 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r=>r
 let TRACK=null;
 /* Desktop nudge after fitting, in pixels: +x shifts the view east, -y shifts it north (track moves down) */
 const PAN=[30,-110];
-function fitView(){const s=map.getSize(); if(s.x<60||s.y<60) return false;
+function fitView(){map.invalidateSize(false); const s=map.getSize(); if(s.x<60||s.y<60) return false;
   if(!TRACK){const pts=[]; steps.forEach(st=>{pts.push([st.lat,st.lng]); (st.via||[]).forEach(v=>pts.push(v));}); TRACK=L.latLngBounds(pts);}
   map.invalidateSize(false);
   const narrow=matchMedia('(max-width:600px)').matches;
   const H=document.getElementById('wrap').clientHeight;
   if(narrow) map.fitBounds(TRACK,{paddingTopLeft:[18,96],paddingBottomRight:[18,Math.round(H*.44)+28],animate:false});
-  else { map.fitBounds(TRACK,{paddingTopLeft:[300+12+40,40],paddingBottomRight:[30,110],animate:false});
+  else { const cw=document.getElementById('card').offsetWidth||300;
+         map.fitBounds(TRACK,{paddingTopLeft:[cw+12+40,40],paddingBottomRight:[30,110],animate:false});
          map.panBy(PAN,{animate:false}); }
   return true;}
 let fitted=fitView();
