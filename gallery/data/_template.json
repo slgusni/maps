@@ -1,0 +1,9 @@
+{
+  "photos": [
+    { "src": "PHOTO_1_URL", "alt": "", "caption": "" },
+    { "src": "PHOTO_2_URL", "alt": "", "caption": "" },
+    { "src": "PHOTO_3_URL", "alt": "", "caption": "" },
+    { "src": "PHOTO_4_URL", "alt": "", "caption": "" },
+    { "src": "PHOTO_5_URL", "alt": "", "caption": "" }
+  ]
+}
