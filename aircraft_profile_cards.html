@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aircraft Profile Cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Helvetica, Arial, sans-serif; background: #fff; color: #222; padding: 0; }
+
+  #wrap { max-width: 100%; margin: 0 auto; }
+
+  /* ── Heading ── */
+  #title {
+    font-size: 26px; font-weight: 700; color: #36332f;
+    padding-bottom: 10px; margin-bottom: 14px; border-bottom: 3px solid #c8441f;
+  }
+
+  /* ── Tabs ── */
+  #tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  #tabs button {
+    font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    padding: 8px 12px; border: 1px solid #36332f; background: #fff; color: #36332f; cursor: pointer;
+  }
+  #tabs button.active { background: #36332f; color: #fff; }
+
+  /* ── Card ── */
+  .card { border: 1px solid #ddd; background: #fff; }
+  .photo { width: 100%; aspect-ratio: 16 / 9; background: #d9d9d9; display: flex; align-items: center; justify-content: center; color: #888; font-size: 13px; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .caption { font-size: 11px; font-style: italic; color: #777; padding: 8px 14px; background: #f7f6f2; }
+  .caption b { font-weight: 700; }
+
+  .head { background: #36332f; padding: 14px 16px 12px; border-bottom: 3px solid #c8441f; }
+  .kicker { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #aaa; margin-bottom: 4px; }
+  .name { font-size: 20px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #fff; }
+  .type { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #e0562e; margin-top: 4px; font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; }
+  tr:nth-child(odd)  { background: #fff; }
+  tr:nth-child(even) { background: #f7f6f2; }
+  th, td { text-align: left; padding: 11px 16px; font-size: 14px; border-bottom: 1px solid #eee; }
+  th { width: 34%; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8a867e; font-weight: 700; }
+  td { font-weight: 700; }
+
+  .source { font-size: 11px; font-style: italic; color: #777; padding: 8px 14px; }
+  .source b { font-weight: 700; }
+
+  .empty { padding: 28px 16px; border: 2px dashed #ccc; color: #999; text-align: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h2 id="title" style="display:none"></h2>
+  <div id="tabs"></div>
+  <div id="card-host"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   FILL IN YOUR SIX SHIPS HERE
+   - Rows with an empty value are NOT shown, so only fill
+     in what you've sourced.
+   - Change, add, or remove spec rows per ship as needed
+     (frigates may use "Armament", "Class", etc.).
+   - photo: URL of the photo alone (not the whole card image).
+   - Names, types and displacement come from your notes; add
+     the rest from your own sourcing.
+   ═══════════════════════════════════════════════════════ */
+const SHIPS = [
+  { tab: "J-15T", name: "J-15T \u201cFlying Shark\u201d", type: "Multi-role fighter",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/6/63/Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg",
+    caption: "Z3144228/Wikimedia Commons (CC0)", source: "",
+    specs: [["Mission","Can support maritime strikes with YJ-91, YJ-83 and YJ-15 suppression of enemy air defense and anti-ship missiles"],
+            ["American counterpart","F/A-18E/F Super Hornet"],
+            ["Crew","1 (J-15S: 2)"],["Engines","2\u00d7 WS-10 Turbofan"],["Payload","6,500 kg"],
+            ["Range","1,619 nautical miles"],["Max speed","1,295 knots"]] },
+  { tab: "J-15D", name: "J-15D", type: "Electronic warfare fighter",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/6/63/Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg",
+    caption: "Z3144228/Wikimedia Commons (CC0)", source: "",
+    specs: [["Mission","Enables surface and maritime strikes for other carrier-based fighters. Can also buddy refuel other aircraft in air wing"],
+            ["American counterpart","E/A-18G Growler"],
+            ["Crew",""],["Engines",""],["Payload",""],["Range",""],["Max speed",""]] },
+  { tab: "J-35", name: "J-35 \u201cBlue Shark\u201d", type: "5th-generation stealth fighter",
+    photo: "https://news.usni.org/wp-content/uploads/2025/09/G1cuu_XasAAlRvU-e1758565649568.jpeg",
+    caption: "PLAN", source: "",
+    specs: [["Mission","Permits enhanced fleet air defense and offensive counter air"],
+            ["American counterpart","F-35C Lightning II"],
+            ["Crew","1"],["Engines","2\u00d7 WS-21 Turbofan"],["Payload","2,000 kg internal / 6,000 kg external"],
+            ["Range","1,000 nautical miles"],["Max speed","756 knots"]] },
+  { tab: "JL-15", name: "JL-15", type: "Carrier capable jet trainer",
+    photo: "", caption: "", source: "",
+    specs: [["Mission","Based on the JL-10 Light Combat Aircraft, has the capability to carry out minor air defense and strike missions."],
+            ["American counterpart","T-45 Goshawk"],
+            ["Crew",""],["Engines",""],["Payload",""],["Range",""],["Max speed",""]] },
+  { tab: "KJ-600", name: "KJ-600 \u201cNezha\u201d", type: "Airborne Early Warning and Command Aircraft",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/5/5c/KJ-600_folding.jpg",
+    caption: "Wikimedia Commons (CC BY 4.0)", source: "",
+    specs: [["Mission","Can command a carrier air wing and enhance fleet air defense efforts."],
+            ["American counterpart","E-2D Hawkeye"],
+            ["Crew","5 \u2013 6"],["Engines","2\u00d7 Zhuzhou WoJiang-6C Turboprop"],["Radar","KLC-7 AEW Radar"],
+            ["Range","1,000 nautical miles"],["Max speed","375 knots"]] }
+];
+
+const KICKER = "Aircraft Profile";
+
+/* ── Rendering (no need to edit below) ── */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tabsEl = document.getElementById('tabs');
+const host = document.getElementById('card-host');
+
+function render(i) {
+  const s = SHIPS[i];
+  [...tabsEl.children].forEach((b, j) => b.classList.toggle('active', j === i));
+
+  if (!s.name) {
+    host.innerHTML = '<div class="empty">Fill in this aircraft in the SHIPS list.</div>';
+    return;
+  }
+  const rows = s.specs.filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  host.innerHTML = `
+    <div class="card">
+      <div class="photo">${s.photo ? `<img src="${esc(s.photo)}" alt="${esc(s.name)}">` : 'Photo goes here'}</div>
+      ${s.caption ? `<div class="caption"><b>Photo:</b> ${esc(s.caption)}</div>` : ''}
+      <div class="head">
+        <div class="kicker">${esc(KICKER)}</div>
+        <div class="name">${esc(s.name)}</div>
+        ${s.type ? `<div class="type">${esc(s.type)}</div>` : ''}
+      </div>
+      <table>${rows}</table>
+      ${s.source ? `<div class="source"><b>Source:</b> ${esc(s.source)}</div>` : ''}
+    </div>`;
+}
+
+SHIPS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.textContent = s.name || s.tab;
+  b.onclick = () => render(i);
+  tabsEl.appendChild(b);
+});
+render(0);
+
+/* Tell the WordPress page how tall this embed is, so the iframe fits exactly */
+const wrapEl = document.getElementById('wrap');
+function postHeight() {
+  parent.postMessage({ type: 'vessel-card-height', height: wrapEl.offsetHeight + 4 }, '*');
+}
+new ResizeObserver(postHeight).observe(wrapEl);
+window.addEventListener('load', postHeight);
+</script>
+</body>
+</html>
