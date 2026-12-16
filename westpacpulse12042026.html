@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Western Pacific Pulse &mdash; Week of December 4, 2026</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #wrap { display:flex; flex-direction:column; height:100vh; min-height:520px; }
+
+  header { background:#2d2d2d; color:#fff; padding:8px 12px 6px; display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+  header img { height:26px; width:auto; display:block; }
+  .htxt h1 { margin:0; font-size:15px; font-weight:700; letter-spacing:.02em; }
+  .htxt .date { margin:0 0 2px; font-size:10px; font-weight:700; letter-spacing:.1em;
+                text-transform:uppercase; color:#e8687d; }
+  .htxt p  { margin:2px 0 0; font-size:11px; color:#b8b8b8; }
+  .accent { height:4px; background:#c8102e; flex:0 0 auto; }
+
+  #mapshell { position:relative; flex:1 1 auto; min-height:240px; }
+  #map { position:absolute; inset:0; background:#dfe6ec; }
+
+  /* Text block, left side of the map */
+  #card { position:absolute; top:10px; left:10px; width:320px; max-width:calc(100% - 20px);
+          max-height:calc(100% - 20px); overflow-y:auto; background:rgba(255,255,255,.96);
+          border:1px solid #ccc; border-left:4px solid #c8102e; border-radius:3px;
+          padding:10px 12px; z-index:600; box-shadow:0 1px 6px rgba(0,0,0,.25);
+          text-align:left; }
+  #card .force { font-size:9.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#fff;
+                 display:inline-block; padding:2px 6px; border-radius:2px; text-align:left; }
+  #card h2 { margin:7px 0 2px; font-size:14.5px; line-height:1.25; color:#1a1a1a; text-align:left; }
+  #card .loc { font-size:11px; color:#666; margin:0 0 6px; font-weight:600; text-align:left; }
+  #card #c-text { margin:0; font-size:12px; line-height:1.5; color:#333; text-align:left; }
+
+  #legend { position:absolute; bottom:10px; right:10px; background:rgba(255,255,255,.94); border:1px solid #ccc;
+            border-radius:3px; padding:7px 9px; z-index:600; font-size:10.5px; color:#333; line-height:1.55;
+            text-align:left; }
+  #legend b { display:block; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:#666; margin-bottom:3px; }
+  #legend span.k { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+
+  #ctrl { flex:0 0 auto; background:#2d2d2d; color:#fff; padding:8px 12px 10px; }
+  .row { display:flex; align-items:center; gap:9px; }
+  button { background:#4a4a4a; color:#fff; border:1px solid #6a6a6a; border-radius:3px; font-size:12px;
+           padding:4px 10px; cursor:pointer; min-width:34px; }
+  button:hover { background:#c8102e; border-color:#c8102e; }
+  button:focus-visible { outline:2px solid #fff; outline-offset:1px; }
+  input[type=range] { flex:1 1 auto; accent-color:#c8102e; height:20px; }
+  #counter { font-size:11px; color:#b8b8b8; white-space:nowrap; min-width:96px; text-align:right; }
+  #tick { font-size:11px; color:#e6e6e6; margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  @media (max-width:640px){
+    /* Anchor to the bottom of the map area. Must stay positioned, or z-index
+       is ignored and the card renders beneath the Leaflet tiles. */
+    #card { top:auto; bottom:0; left:0; right:0; width:auto; max-width:none;
+            max-height:46%; overflow-y:auto;
+            border:none; border-top:4px solid #c8102e; border-radius:0;
+            box-shadow:0 -2px 8px rgba(0,0,0,.28); padding:9px 12px 11px; }
+    #card h2 { font-size:13.5px; }
+    /* Legend moves up top so it doesn't sit behind the card */
+    #legend { top:10px; bottom:auto; right:10px; font-size:9.5px; padding:5px 7px; line-height:1.45; }
+    /* Card covers the bottom of the map here, so the zoom control goes back up */
+    .leaflet-bottom.leaflet-left { bottom:auto; top:0; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+
+  <header>
+    <img src="USNI_News_Logo.png" alt="USNI News">
+    <div class="htxt">
+      <p class="date">Week of December 4, 2026</p>
+      <h1>Western Pacific Pulse</h1>
+      <p>Naval and air activity across the Indo-Pacific</p>
+    </div>
+  </header>
+  <div class="accent"></div>
+
+  <div id="mapshell">
+    <div id="map"></div>
+    <div id="card">
+      <span class="force" id="c-force"></span>
+      <h2 id="c-title"></h2>
+      <p class="loc" id="c-loc"></p>
+      <p id="c-text"></p>
+    </div>
+    <div id="legend">
+      <b>Forces</b>
+      <div><span class="k" style="background:#dc2626"></span>PLA / China</div>
+      <div><span class="k" style="background:#8b5cf6"></span>Russian Navy</div>
+      <div><span class="k" style="background:#0891b2"></span>U.S. Navy</div>
+      <div><span class="k" style="background:#84cc16"></span>Exercises &amp; training</div>
+    </div>
+  </div>
+
+  <div id="ctrl">
+    <div class="row">
+      <button id="prev" aria-label="Previous incident">&#9664;</button>
+      <button id="play" aria-label="Play sequence">&#9654;</button>
+      <button id="next" aria-label="Next incident">&#9654;&#9654;</button>
+      <input type="range" id="slider" min="0" max="0" value="0" step="1" aria-label="Step through incidents">
+      <div id="counter"></div>
+    </div>
+    <div id="tick"></div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- Week of December 4, 2026 ----------
+   Each caption is the opening line or two of the filed editorial copy, unedited.
+   Ship positions come from the bearings and distances in the Joint Staff
+   releases; air tracks are measured off the Joint Staff charts. */
+const WEEK = "Week of December 4, 2026";
+
+const incidents = [
+  { force:"U.S. Navy", color:"#0891b2", lat:15.4881, lng:114.4048,
+    vesselShort:"USS George Washington (CVN-73), USS John Finn (DDG-113), USS Milius (DDG-69), USS Higgins (DDG-76)",
+    location:"In the South China Sea",
+    text:`Aircraft carrier USS George Washington (CVN-73) and embarked Carrier Air Wing (CVW-5) were operating in the South China Sea as of Thursday. George Washington (CVN-73) and destroyer escorts USS John Finn (DDG-113), USS Milius (DDG-69) and USS Higgins (DDG-76) sailed through the Singapore Strait on Sunday to enter the South China Sea, USNI News reported.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:15.2191, lng:117.7403,
+    vesselShort:"PLA Southern Theater Command readiness patrols",
+    location:"Near Scarborough Shoal",
+    text:`Naval and air units of the People's Liberation Army Southern Theater Command conducted readiness patrols near Scarborough Shoal on Sunday.` },
+
+  { force:"Exercise / training", color:"#84cc16", lat:-7.2575, lng:112.7521,
+    vesselShort:"CARAT Indonesia 2026",
+    location:"In Surabaya, Indonesia",
+    text:`The U.S. Navy and Indonesian Navy concluded Cooperation Afloat Readiness and Training (CARAT) Indonesia 2026 on Sunday with a closing ceremony in Surabaya. During the five-day exercise, forces from Commander, Task Forces (CTF) 72, 73, and 77, Commander, Destroyer Squadron (DESRON) 7, and the U.S. 7th Fleet Band joined the Indonesian Navy's experts in aviation, explosive ordnance disposal, salvage diving, cyber and music to exchange information and enhance interoperability.` },
+
+  { force:"Exercise / training", color:"#84cc16", lat:10.5072, lng:103.6119,
+    vesselShort:"Exercise Golden Dragon 2026",
+    location:"In Ream Port, Cambodia",
+    text:`Cambodia-China bilateral Exercise Golden Dragon 2026, which began on Nov. 25, is ongoing at the Cambodia-China Ream Port Joint Support and Training Center. The exercise runs until Dec. 9, totalling 15 days.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:30.3953, lng:125.9152,
+    vesselShort:"PLA Eastern Theater Command combat readiness patrols",
+    location:"In the East China Sea",
+    text:`On Wednesday, PLA Eastern Theater Command spokesperson Snr. Col. Xu Chenghua stated that in recent days, air units of the command conducted combat readiness patrols in relevant airspace over the East China Sea, "which is a necessary response to the recent illegitimate and provocative acts by the Japanese side."` },
+
+  { force:"PLA / China", color:"#dc2626", lat:29.3000, lng:127.1000,
+    path:[[31.55,125.05],[31.45,128.00],[30.88,128.10],[27.56,126.12],[27.70,126.35],[31.00,128.20],[31.62,128.10],[31.62,125.10]],
+    vesselShort:"Y-9 ELINT aircraft", when:"Nov. 28, 2026",
+    location:"In the East China Sea",
+    text:`On Saturday, a Chinese Y-9 ELINT aircraft flew over the East China Sea as far as south of the Danjo Islands and subsequently flew southwest before turning back in an area east of Okinawa and returning to China. In response, the Japan Air Self-Defense Force scrambled fighter aircraft to intercept.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:28.9000, lng:127.0000,
+    path:[[28.36,123.18],[27.43,125.85],[30.50,128.14],[28.56,126.62],[29.37,124.32]],
+    vesselShort:"Y-9 ELINT aircraft", when:"Nov. 30, 2026",
+    location:"In the East China Sea",
+    text:`On Monday, a Chinese Y-9 ELINT aircraft flew a round-trip flight extending from south of the Danjo Islands in the East China Sea to northwest of Okinawa before heading back to China. Fighter aircraft from the JASDF were scrambled to intercept.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:31.1350, lng:126.2500,
+    path:[[31.42,124.65],[30.85,127.85],[28.48,126.25],[29.62,124.62]],
+    vesselShort:"H-6 bomber", when:"Dec. 2, 2026",
+    location:"In the East China Sea",
+    text:`On Wednesday, a Chinese H-6 bomber flew over the East China Sea from southwest of the Danjo Islands to northwest of Okinawa before returning toward the Chinese mainland.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:29.0000, lng:127.2000,
+    path:[[29.62,124.60],[30.07,125.40],[30.07,128.25],[30.70,128.32],[27.49,126.22],[27.62,126.42],[30.62,128.40],[30.12,128.10],[30.12,125.20],[29.72,124.68]],
+    vesselShort:"Y-9 ELINT aircraft", when:"Dec. 2, 2026",
+    location:"In the East China Sea",
+    text:`On the same day, a Y-9 ELINT aircraft flew over the East China Sea from south of the Danjo Islands to northwest of Okinawa before returning toward China.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:29.2000, lng:127.4700,
+    path:[[30.00,125.05],[30.02,128.22],[30.70,128.28],[28.41,127.05],[28.55,127.25],[30.62,128.38],[29.90,127.00],[29.88,125.10]],
+    vesselShort:"Second Y-9 ELINT aircraft", when:"Dec. 2, 2026",
+    location:"In the East China Sea",
+    text:`A second Y-9 ELINT aircraft flew over the East China Sea from south of the Danjo Islands to northwest of Amami Oshima before returning to China.` },
+
+  { force:"U.S. Navy", color:"#0891b2", lat:26.3003, lng:127.9125,
+    vesselShort:"USS Howard (DDG-83)",
+    location:"In White Beach, Okinawa",
+    text:`Destroyer USS Howard (DDG-83) departed on Wednesday from White Beach, Okinawa, following a two-day port visit. Howard is forward-deployed to Japan and assigned to Destroyer Squadron (DESRON) 15.` },
+
+  { force:"U.S. Navy", color:"#0891b2", lat:35.2815, lng:139.6722,
+    vesselShort:"USS Anchorage (LPD-23)",
+    location:"Yokosuka, Japan",
+    text:`Amphibious transport dock USS Anchorage (LPD-23) and its embarked elements of the 13th Marine Expeditionary Unit remain docked in Yokosuka, Japan. While docked, Anchorage conducted flight operations on Monday with MV-22B Ospreys attached to the Marine Medium Tiltrotor Squadron (VMM) 364 (Reinforced).` },
+
+  { force:"PLA / China", color:"#dc2626", lat:34.4000, lng:129.8800,
+    vesselShort:"CNS Lhasa (102)",
+    location:"In the Tsushima Strait",
+    text:`PLAN cruiser CNS Lhasa (102) was sighted Tuesday sailing southwest 50 kilometers – 31 miles – east of Tsushima and subsequently sailed southwest through the Tsushima Strait to enter the East China Sea.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:34.9700, lng:130.0200,
+    vesselShort:"CNS Xining (117), CNS Yancheng (546)",
+    location:"In the Tsushima Strait",
+    text:`Later on the same day, PLAN destroyer CNS Xining (117) and frigate CNS Yancheng (546) were sighted sailing southwest 90 kilometers – 56 miles – northeast of Tsushima and subsequently sailed southwest through the Tsushima Strait.` },
+
+  { force:"Russian Navy", color:"#8b5cf6", lat:34.8500, lng:129.8700,
+    vesselShort:"RFS Hero of the Russian Federation Aldar Tsydenzhapov (339)",
+    location:"In the Tsushima Strait",
+    text:`Early Wednesday, Russian Navy corvette RFS Hero of the Russian Federation Aldar Tsydenzhapov (339) was sighted sailing southwest 70 kilometers – 44 miles – northeast of Tsushima and subsequently sailed southwest through the Tsushima Strait to enter the East China Sea. JMSDF multipurpose support ship JS Amakusa (AMS-4303) and a JMSDF P-1 MPA shadowed the Russian corvette.` },
+
+  { force:"Russian Navy", color:"#8b5cf6", lat:25.8061, lng:123.5952,
+    vesselShort:"RFS Hero of the Russian Federation Aldar Tsydenzhapov (339)",
+    location:"Near Senkaku Islands",
+    text:`On Friday, Russian Navy corvette RFS Hero of the Russian Federation Aldar Tsydenzhapov sailed through the contiguous zone between Kuba Island and Taisho Island in the Senkaku Islands when it launched its embarked helicopter. The JASDF launched fighter aircraft in response.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:26.5000, lng:122.7400,
+    path:[[27.78,122.74],[24.25,122.70],[23.85,122.02],[23.88,122.45],[23.05,123.85],[23.58,124.68],[23.14,123.95],[23.95,122.52],[24.35,122.80],[27.70,122.84]],
+    vesselShort:"TB-001 reconnaissance/attack UAV", when:"Dec. 3, 2026",
+    location:"Near Taiwan",
+    text:`On Thursday, a Chinese TB-001 reconnaissance/attack Unmanned Aerial Vehicle (UAV) flew in from the East China Sea and passed between Yonaguni Island and Taiwan to reach the Philippine Sea. After flying as far as south of Ishigaki Island, the UAV turned back and passed between Yonaguni Island and Taiwan once again, and headed toward the Chinese mainland.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:23.0700, lng:123.8800,
+    path:[[27.36,122.52],[23.95,122.48],[23.86,122.16],[23.07,123.88],[23.50,124.95],[23.18,123.96],[24.00,122.30],[24.10,122.60],[27.30,122.62]],
+    vesselShort:"TB-001 UAV", when:"Dec. 4, 2026",
+    location:"Near Taiwan",
+    text:`On Friday, a Chinese TB-001 UAV also flew the same flight path. The JASDF scrambled fighter aircraft in response.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:26.2500, lng:125.5000,
+    path:[[28.33,123.52],[24.75,126.92],[22.14,127.42],[22.22,127.28],[24.88,126.80],[28.28,123.42]],
+    vesselShort:"Y-9 MPA", when:"Dec. 4, 2026",
+    location:"In the Miyako Strait",
+    text:`On Friday, a Chinese Y-9 MPA flew in from the East China Sea and passed between Okinawa and Miyako Island to head south into the Philippine Sea before turning back on a northward towards China.` },
+
+  { force:"PLA / China", color:"#dc2626", lat:22.1000, lng:127.0000,
+    path:[[28.27,123.30],[24.70,126.75],[22.14,127.18],[22.08,126.35],[22.02,128.10],[22.18,127.34],[24.92,126.88],[28.22,123.38]],
+    vesselShort:"Second Y-9 MPA", when:"Dec. 4, 2026",
+    location:"In the Miyako Strait",
+    text:`A second Y-9 MPA also flew in from the East China Sea and through the Miyako Strait to enter the Philippine Sea where it conducted a patrol circuit. The Y-9 then turned back and passed between Okinawa and Miyako Island to return to the East China Sea.` },
+
+  { force:"U.S. Navy", color:"#0891b2", lat:-32.2043, lng:115.6776,
+    vesselShort:"USS Colorado (SSN-788)",
+    location:"In Garden Island, Western Australia",
+    text:`Attack submarine USS Colorado (SSN-788) departed Tuesday from Royal Australian Navy HMAS Stirling Naval Base, Garden Island, Western Australia, after completing a 37-day maintenance period.` }
+];
+
+/* ---------- Map ---------- */
+const map = L.map('map', { zoomControl:false, scrollWheelZoom:true, worldCopyJump:false,
+                           center:[18.0, 124.0], zoom:3 });
+L.control.zoom({ position:'bottomleft' }).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:12, attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+/* An incident may carry one track (path), several (paths), and extra
+   secondary sites (also) that share its caption. */
+incidents.forEach(inc => {
+  inc._tracks = inc.paths ? inc.paths : (inc.path ? [inc.path] : []);
+  inc._also = inc.also || [];
+});
+
+const pts = [];
+incidents.forEach(inc => {
+  if (inc.lng <= 180) pts.push([inc.lat, inc.lng]);
+  inc._also.forEach(p => { if (p[1] <= 180) pts.push(p); });
+  inc._tracks.forEach(t => t.forEach(p => { if (p[1] <= 180) pts.push(p); }));
+});
+const BOUNDS = L.latLngBounds(pts);
+
+/* Fit only once the container actually has a size. A lazy-loaded, hidden or
+   not-yet-laid-out iframe reports 0x0, and Leaflet then falls back to maxZoom,
+   which opens the map fully zoomed in. Retry until a real size shows up. */
+let fitted = false;
+function fitAll(){
+  const s = map.getSize();
+  if (s.x < 60 || s.y < 60) return;
+  map.invalidateSize(false);
+  map.fitBounds(BOUNDS, { padding:[34,34] });
+  fitted = true;
+}
+fitAll();
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    if (!fitted) fitAll(); else map.invalidateSize(false);
+  }).observe(document.getElementById('mapshell'));
+}
+window.addEventListener('load',   () => { if (!fitted) fitAll(); });
+window.addEventListener('resize', () => { if (!fitted) fitAll(); else map.invalidateSize(false); });
+
+incidents.forEach(inc => {
+  inc._lines = inc._tracks.map(t => L.polyline(t, {
+    color: inc.color, weight: 2, dashArray: '6,7', opacity: 0.12, interactive: false
+  }).addTo(map));
+});
+
+incidents.forEach((inc, i) => {
+  inc._sub = inc._also.map(p => L.circleMarker(p, {
+    radius: 5, color: '#ffffff', weight: 1.5, fillColor: inc.color, fillOpacity: 0.18, opacity: 0.28
+  }).addTo(map));
+  inc._m = L.circleMarker([inc.lat, inc.lng], {
+    radius: 7, color: '#ffffff', weight: 2, fillColor: inc.color, fillOpacity: 0.18, opacity: 0.28
+  }).addTo(map);
+  inc._m.on('click', () => setIndex(i));
+});
+
+/* ---------- Slider ---------- */
+const slider  = document.getElementById('slider');
+const counter = document.getElementById('counter');
+const tick    = document.getElementById('tick');
+const cardEl  = document.getElementById('card');
+slider.max = incidents.length - 1;
+
+let idx = 0, timer = null;
+
+function setIndex(n) {
+  idx = Math.max(0, Math.min(incidents.length - 1, n));
+  slider.value = idx;
+
+  incidents.forEach((inc, i) => {
+    const shown   = i <= idx;
+    const current = i === idx;
+    inc._m.setStyle({
+      fillOpacity: shown ? 0.95 : 0.18,
+      opacity:     shown ? 1 : 0.28,
+      weight:      current ? 3 : 2
+    });
+    inc._m.setRadius(current ? 11 : (shown ? 7.5 : 6));
+    if (current) inc._m.bringToFront();
+    inc._sub.forEach(s => s.setStyle({
+      fillOpacity: shown ? 0.85 : 0.18, opacity: shown ? 0.95 : 0.28
+    }));
+    inc._lines.forEach(l => l.setStyle({ opacity: shown ? 0.75 : 0.12 }));
+  });
+
+  const inc = incidents[idx];
+  const f = document.getElementById('c-force');
+  f.textContent = inc.force;
+  f.style.background = inc.color;
+  document.getElementById('c-title').textContent = inc.vesselShort;
+  document.getElementById('c-loc').textContent   = inc.location + ' · ' + (inc.when || WEEK);
+  document.getElementById('c-text').textContent  = inc.text;
+  cardEl.scrollTop = 0;
+
+  counter.textContent = (idx + 1) + ' of ' + incidents.length;
+  tick.textContent = inc.location;
+}
+
+document.getElementById('prev').onclick = () => { stop(); setIndex(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); setIndex(idx + 1); };
+slider.oninput = () => { stop(); setIndex(parseInt(slider.value, 10)); };
+
+const playBtn = document.getElementById('play');
+function stop() { if (timer) { clearInterval(timer); timer = null; playBtn.innerHTML = '&#9654;'; } }
+playBtn.onclick = () => {
+  if (timer) { stop(); return; }
+  if (idx >= incidents.length - 1) setIndex(0);
+  playBtn.innerHTML = '&#10074;&#10074;';
+  timer = setInterval(() => {
+    if (idx >= incidents.length - 1) { stop(); return; }
+    setIndex(idx + 1);
+  }, 3400);
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { stop(); setIndex(idx + 1); }
+  if (e.key === 'ArrowLeft')  { stop(); setIndex(idx - 1); }
+});
+
+setIndex(0);
+</script>
+</body>
+</html>
