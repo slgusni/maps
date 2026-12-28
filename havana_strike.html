@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strike Locator: Havana, Cuba</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; font-family: Arial, sans-serif; background: #111; }
+  #container { display: flex; flex-direction: column; width: 100%; height: 100vh; }
+  #header {
+    background: rgba(0,0,0,0.85); color: #f0e0c0;
+    padding: 8px 14px; font-size: 14px; font-weight: bold;
+    letter-spacing: 0.5px; border-bottom: 1px solid #444; flex-shrink: 0;
+  }
+  #header span { font-size: 11px; font-weight: normal; color: #aaa; margin-left: 10px; }
+  #map { flex: 1; width: 100%; min-height: 0; }
+  .leaflet-container { background: #1a2a3a; }
+
+  @keyframes pulse {
+    0%   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+    50%  { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+    100% { transform: translate(-50%, -50%) scale(1);   opacity: 0; }
+  }
+  .pulse-container { position: relative; width: 16px; height: 16px; }
+  .pulse-dot {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #ff3333; z-index: 2;
+    box-shadow: 0 0 6px rgba(255,50,50,0.8);
+  }
+  .pulse-ring {
+    position: absolute; top: 50%; left: 50%;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #ff3333;
+    animation: pulse 2s ease-out infinite;
+    z-index: 1;
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: rgba(20,20,30,0.95); color: #eee;
+    border: 1px solid #555; border-radius: 6px;
+  }
+  .leaflet-popup-tip { background: rgba(20,20,30,0.95); }
+  .leaflet-popup-content { margin: 10px 14px; font-size: 12px; line-height: 1.6; }
+  .popup-title { font-weight: bold; font-size: 13px; color: #f0e0c0; margin-bottom: 4px; }
+  @media (max-width: 480px) { .leaflet-bottom.leaflet-left { bottom: 34px; } #header span { display: block; margin-left: 0; } }
+</style>
+</head>
+<body>
+<div id="container">
+  <div id="header">
+    Strike Location
+    <span>Casablanca, Havana, Cuba — Dec. 28, 2026</span>
+  </div>
+  <div id="map"></div>
+</div>
+<script>
+// Pin position: change these two numbers to move the marker, label and popup.
+const LAT = 23.1442;
+const LNG = -82.3346;
+
+// Popup text and credit line. Blank fields do not display.
+const HEADLINE = "U.S. Strikes on La Habana Naval Shipyard";
+const DETAIL = "F-35 Lightning IIs targeted warehouses at the La Habana Naval Shipyard complex in an early Monday morning strike. President Donald Trump said the fighters dropped 32 munitions on the targets. U.S. officials told NBC and Fox the weapons were launched from outside Cuba's airspace on naval drone facilities.";
+const SOURCE = "";
+
+// Place-name labels
+const PLACES = [
+  { name: "Casablanca",  lat: 23.1425, lng: -82.3409 },
+  { name: "Old Havana",  lat: 23.1365, lng: -82.3510 },
+  { name: "Regla",       lat: 23.1317, lng: -82.3364 },
+  { name: "Morro Castle", lat: 23.1505, lng: -82.3567 }
+];
+
+const map = L.map('map', {
+  center: [LAT, LNG],
+  zoom: 15,
+  zoomControl: true,
+  attributionControl: true
+});
+
+const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  crossOrigin: true
+});
+
+const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics',
+  crossOrigin: true
+});
+
+// Satellite as default
+satellite.addTo(map);
+
+// Layer toggle
+L.control.layers(
+  { "Satellite": satellite, "Street Map": streets },
+  null,
+  { position: window.innerWidth <= 480 ? 'topleft' : 'topright' }
+).addTo(map);
+
+const pulseIcon = L.divIcon({
+  className: '',
+  html: `<div class="pulse-container">
+    <div class="pulse-ring"></div>
+    <div class="pulse-dot"></div>
+  </div>`,
+  iconAnchor: [8, 8]
+});
+
+const marker = L.marker([LAT, LNG], { icon: pulseIcon }).addTo(map);
+
+marker.bindPopup(`
+  <div class="popup-title">${HEADLINE}</div>
+  ${DETAIL ? `<div style="margin-top:4px">${DETAIL}</div>` : ''}
+  ${SOURCE ? `<div style="color:#888;font-size:10px;margin-top:4px">${SOURCE}</div>` : ''}
+`, { maxWidth: 270, autoPanPaddingTopLeft: [10, 65], autoPanPaddingBottomRight: [10, 10] });
+
+PLACES.forEach(p => L.marker([p.lat, p.lng], {
+  icon: L.divIcon({
+    className: '',
+    html: `<div style="color:#f0e0c0;font-size:12px;white-space:nowrap;transform:translate(-50%,-50%);width:max-content;
+           text-shadow:1px 1px 3px #000,-1px -1px 3px #000">${p.name}</div>`,
+    iconSize: [0, 0]
+  }),
+  interactive: false
+}).addTo(map));
+
+// Opening view: pin plus all place names
+map.fitBounds(L.latLngBounds(PLACES.map(p => [p.lat, p.lng]).concat([[LAT, LNG]])), { paddingTopLeft: [45, 45], paddingBottomRight: [100, 50], maxZoom: 15 });
+
+// Label opens with the map
+marker.openPopup();
+
+// USNI News logo
+const logo = L.control({ position: 'bottomleft' });
+logo.onAdd = () => {
+  const d = L.DomUtil.create('div');
+  d.style.cssText = 'padding:4px 6px;background:rgba(0,0,0,0.6);border-radius:4px;';
+  d.innerHTML = '<img src="https://news.usni.org/wp-content/uploads/2016/02/usni_logo.png" style="height:28px;display:block;">';
+  return d;
+};
+logo.addTo(map);
+</script>
+</body>
+</html>
