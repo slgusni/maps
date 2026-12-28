@@ -70,13 +70,13 @@ const LNG = -82.3346;
 
 // Popup text and credit line. Blank fields do not display.
 const HEADLINE = "U.S. Strikes on La Habana Naval Shipyard";
-const DETAIL = "F-35 Lightning IIs targeted warehouses at the La Habana Naval Shipyard complex in an early Monday morning strike. President Donald Trump said the fighters dropped 32 munitions on the targets. U.S. officials told NBC and Fox the weapons were launched from outside Cuba's airspace on naval drone facilities.";
+const DETAIL = "Four F-35 Lightning IIs hit warehouses at the La Habana Naval Shipyard complex in an early Monday morning strike. The fighters dropped 32 GBU-39 Small Diameter Bombs on naval drone facilities from outside Cuba's airspace, U.S. officials said.";
 const SOURCE = "";
 
 // Place-name labels
 const PLACES = [
   { name: "Casablanca",  lat: 23.1425, lng: -82.3409 },
-  { name: "Old Havana",  lat: 23.1365, lng: -82.3510 },
+  { name: "Old Havana",  lat: 23.1370, lng: -82.3475 },
   { name: "Regla",       lat: 23.1317, lng: -82.3364 },
   { name: "Morro Castle", lat: 23.1505, lng: -82.3567 }
 ];
@@ -105,7 +105,7 @@ satellite.addTo(map);
 L.control.layers(
   { "Satellite": satellite, "Street Map": streets },
   null,
-  { position: window.innerWidth <= 480 ? 'topleft' : 'topright' }
+  { position: 'topright' }
 ).addTo(map);
 
 const pulseIcon = L.divIcon({
@@ -123,7 +123,7 @@ marker.bindPopup(`
   <div class="popup-title">${HEADLINE}</div>
   ${DETAIL ? `<div style="margin-top:4px">${DETAIL}</div>` : ''}
   ${SOURCE ? `<div style="color:#888;font-size:10px;margin-top:4px">${SOURCE}</div>` : ''}
-`, { maxWidth: 270, autoPanPaddingTopLeft: [10, 65], autoPanPaddingBottomRight: [10, 10] });
+`, { maxWidth: 270, autoPan: false });
 
 PLACES.forEach(p => L.marker([p.lat, p.lng], {
   icon: L.divIcon({
@@ -134,9 +134,6 @@ PLACES.forEach(p => L.marker([p.lat, p.lng], {
   }),
   interactive: false
 }).addTo(map));
-
-// Opening view: pin plus all place names
-map.fitBounds(L.latLngBounds(PLACES.map(p => [p.lat, p.lng]).concat([[LAT, LNG]])), { paddingTopLeft: [45, 45], paddingBottomRight: [100, 50], maxZoom: 15 });
 
 // Label opens with the map
 marker.openPopup();
@@ -163,7 +160,7 @@ insetBox.onAdd = () => {
 insetBox.addTo(map);
 
 const inset = L.map('inset', {
-  center: [24.4, -81], zoom: window.innerWidth <= 480 ? 4 : 5,
+  center: [24.4, -81], zoom: 5,
   zoomControl: false, attributionControl: false, dragging: false, touchZoom: false,
   scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false
 });
@@ -175,12 +172,45 @@ L.geoJSON(LAND, {
   style: f => ({ color: '#6b6b6b', weight: 0.8, fillColor: FILL[f.properties.name], fillOpacity: 1 })
 }).addTo(inset);
 L.circleMarker([LAT, LNG], { radius: 5, color: '#fff', weight: 1, fillColor: '#ff3333', fillOpacity: 1, interactive: false }).addTo(inset);
-const INSET_LABELS = [["Florida", 26.65, -81.2], ["Cuba", 22.0, -79.0], ["Havana", window.innerWidth > 480 ? 23.75 : 24.3, -82.4]];
-if (window.innerWidth > 480) INSET_LABELS.push(["Bahamas", 25.6, -78.2]);
-INSET_LABELS.forEach(([name, lat, lng]) => L.marker([lat, lng], {
-  icon: L.divIcon({ className: '', html: `<div class="inset-label">${name}</div>`, iconSize: [0, 0] }),
-  interactive: false, keyboard: false
-}).addTo(inset));
+function insetLabel(name, lat, lng) {
+  return L.marker([lat, lng], {
+    icon: L.divIcon({ className: '', html: `<div class="inset-label">${name}</div>`, iconSize: [0, 0] }),
+    interactive: false, keyboard: false
+  });
+}
+insetLabel("Florida", 26.65, -81.2).addTo(inset);
+insetLabel("Cuba", 22.0, -79.0).addTo(inset);
+const havanaLabel = insetLabel("Havana", 23.75, -82.4).addTo(inset);
+const bahamasLabel = insetLabel("Bahamas", 25.6, -78.2);
+
+// Center the pin and its label. Runs again whenever the embed changes size,
+// until the reader moves the map.
+let readerMoved = false;
+['pointerdown', 'wheel', 'keydown'].forEach(e =>
+  map.getContainer().addEventListener(e, () => { readerMoved = true; }, { capture: true, passive: true }));
+
+function layout() {
+  map.invalidateSize({ animate: false, pan: false });
+  const size = map.getSize();
+  if (!size.x || !size.y) return;
+  const phone = size.x <= 480;
+
+  inset.invalidateSize({ animate: false, pan: false });
+  inset.setView([24.4, -81], phone ? 4 : 5, { animate: false });
+  havanaLabel.setLatLng([phone ? 24.3 : 23.75, -82.4]);
+  phone ? bahamasLabel.remove() : bahamasLabel.addTo(inset);
+
+  if (readerMoved) return;
+  const zoom = phone ? 13 : 14;
+  const popup = marker.getPopup().getElement();
+  const drop = (popup ? popup.offsetHeight / 2 : 0) - (phone ? 35 : 0);
+  const pin = map.project([LAT, LNG], zoom);
+  map.setView(map.unproject(pin.subtract([0, drop]), zoom), zoom, { animate: false });
+}
+layout();
+window.addEventListener('load', layout);
+if ('ResizeObserver' in window) new ResizeObserver(layout).observe(map.getContainer());
+else window.addEventListener('resize', layout);
 </script>
 </body>
 </html>
